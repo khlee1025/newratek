@@ -1,0 +1,45 @@
+diff --git a/package/sdk/apps/sample_w5500_eth/Makefile b/package/sdk/apps/sample_w5500_eth/Makefile
+index f73b0b6..b33911f 100644
+--- a/package/sdk/apps/sample_w5500_eth/Makefile
++++ b/package/sdk/apps/sample_w5500_eth/Makefile
+@@ -9,6 +9,10 @@ CSRCS += \
+ 	lzo_decompress.c \
+ 	button_action.c
+ 
++ifneq ($(FW_NODE_ID),)
++DEFINE += -DFW_NODE_ID=$(FW_NODE_ID)
++endif
++
+ DEFINE += -DSUPPORT_ETHERNET_ACCESSPOINT
+ DEFINE += -DENABLE_ETHERNET_INTERRUPT
+ DEFINE += -DNRC_DHCP_SET_BROADCAST_FLAG=1
+diff --git a/package/sdk/apps/sample_w5500_eth/wifi_user_config.h b/package/sdk/apps/sample_w5500_eth/wifi_user_config.h
+index aebf89a..480ad53 100644
+--- a/package/sdk/apps/sample_w5500_eth/wifi_user_config.h
++++ b/package/sdk/apps/sample_w5500_eth/wifi_user_config.h
+@@ -14,13 +14,20 @@
+  * particular use case or application.
+ */
+ 
+-#define WIFI_DEVICE_MODE 1 // STA(0), AP(1)
+-#define WIFI_NETWORK_MODE 1 // Bridge(0), NAT(1)
++#ifndef FW_NODE_ID
++#define FW_NODE_ID 1
++#endif
++
++#define STRINGIFY_VALUE(value) #value
++#define STRINGIFY(value) STRINGIFY_VALUE(value)
++
++#define WIFI_DEVICE_MODE ((FW_NODE_ID == 1) ? 1 : 0) // STA(0), AP(1)
++#define WIFI_NETWORK_MODE 0 // Bridge(0), NAT(1)
+ #define NRC_WIFI_IP_MODE	WIFI_STATIC_IP
+ #define NRC_WIFI_SOFTAP_DHCP_SERVER	0 // 0(off), 1(on)
+-#define NRC_STATIC_IP "192.168.200.1"
+-#define NRC_NETMASK "255.255.255.0"
+-#define NRC_GATEWAY "192.168.200.1"
++#define NRC_STATIC_IP "192.100.114." STRINGIFY(FW_NODE_ID)
++#define NRC_NETMASK "255.255.0.0"
++#define NRC_GATEWAY "192.100.114.1"
+ 
+ #define COUNTRY_CODE "US"
+ #define NRC_WIFI_CHANNEL 9250

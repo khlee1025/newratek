@@ -1,0 +1,4 @@
+nrc7394_sdk/
+nrc7394_sdk/package/.build-target
+nrc7394_sdk/package/out/
+nrc7394_sdk/package/sdk/apps/sample_w5500_eth/setting_html_lzo.h
