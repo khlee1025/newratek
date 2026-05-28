@@ -1,14 +1,14 @@
 # Newratek NRC7394 W5500 Bridge Firmware
 
 This repository contains the NRC7394 W5500 bridge firmware build notes and
-the first three generated firmware binaries.
+the generated firmware binaries for nodes 1-3.
 
 ## Firmware Binaries
 
-The ready-to-submit files are in:
+The latest ready-to-submit files are in:
 
 ```text
-w5500_bridge_fw/
+w5500_bridge_fw_v2/
 ```
 
 | Node | Wi-Fi mode | Network mode | Static IP | Netmask | Gateway |
@@ -20,16 +20,19 @@ w5500_bridge_fw/
 Binary files:
 
 ```text
-w5500_bridge_fw/node01_ap_192.100.114.1_bridge.bin
-w5500_bridge_fw/node02_sta_192.100.114.2_bridge.bin
-w5500_bridge_fw/node03_sta_192.100.114.3_bridge.bin
+w5500_bridge_fw_v2/node01_ap_192.100.114.1_bridge.bin
+w5500_bridge_fw_v2/node02_sta_192.100.114.2_bridge_ping_ap_5s.bin
+w5500_bridge_fw_v2/node03_sta_192.100.114.3_bridge_ping_ap_5s.bin
 ```
 
 The same binaries are also packaged as:
 
 ```text
-w5500_bridge_fw.zip
+w5500_bridge_fw_v2.zip
 ```
+
+`w5500_bridge_fw/` and `w5500_bridge_fw.zip` are the earlier build without
+the STA-to-AP ping addition.
 
 ## Source Changes
 
@@ -44,17 +47,19 @@ Important changes:
 - `wifi_user_config.h` uses `FW_NODE_ID` to select AP for node 1 and STA for nodes 2-20.
 - `wifi_user_config.h` sets bridge mode, static IP, netmask `255.255.0.0`, and gateway `192.100.114.1`.
 - `Makefile` passes `FW_NODE_ID` into the build as a compiler define.
-- Docker build support is included in `nrc7394_sdk/Dockerfile.sdk` and `nrc7394_sdk/docker-compose.yml`.
+- `w5500_example_main.c` starts a 5-packet, 1-second interval ping to the AP gateway after STA connection succeeds.
+- Docker build support is included in `docker/`; copy those two files into the SDK clone root before building.
 
 ## Build Examples
 
-From `nrc7394_sdk`:
+From `nrc7394_sdk` after copying `docker/Dockerfile.sdk` and
+`docker/docker-compose.yml` into that directory:
 
 ```bash
 docker compose up -d --build sdk-build
 docker compose exec sdk-build bash
 cd /work/package
-make select target=nrc7394.sdk.release APP_NAME=sample_w5500_eth BUILD_NAME=w5500_bridge_node01 FW_NODE_ID=1
+make select target=nrc7394.sdk.release APP_NAME=sample_w5500_eth BUILD_NAME=w5500_bridge_ping_node01 FW_NODE_ID=1
 make
 ```
 

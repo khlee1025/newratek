@@ -1,0 +1,13 @@
+services:
+  sdk-build:
+    build:
+      context: .
+      dockerfile: Dockerfile.sdk
+    image: nrc7394-sdk-build:latest
+    container_name: nrc7394-sdk-build
+    working_dir: /work/package
+    volumes:
+      - .:/work
+    tty: true
+    stdin_open: true
+    command: sleep infinity

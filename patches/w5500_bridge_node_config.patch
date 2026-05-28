@@ -13,6 +13,75 @@ index f73b0b6..b33911f 100644
  DEFINE += -DSUPPORT_ETHERNET_ACCESSPOINT
  DEFINE += -DENABLE_ETHERNET_INTERRUPT
  DEFINE += -DNRC_DHCP_SET_BROADCAST_FLAG=1
+diff --git a/package/sdk/apps/sample_w5500_eth/w5500_example_main.c b/package/sdk/apps/sample_w5500_eth/w5500_example_main.c
+index ad8a38c..1942d23 100644
+--- a/package/sdk/apps/sample_w5500_eth/w5500_example_main.c
++++ b/package/sdk/apps/sample_w5500_eth/w5500_example_main.c
+@@ -41,9 +41,10 @@
+ #include "button_action.h"
+ #endif
+ 
+-#define WIRELESS_BRIDGE_FW_VERSION "1.0.0"
++#define WIRELESS_BRIDGE_FW_VERSION "1.0.1"
+ #define WEB_SERVER_DEFAULT_IP "192.168.50.1"
+ #define DHCP_LEASE_TIME 12*60 // min
++#define STA_AP_PING_DURATION_SEC 5
+ #ifdef NRC7292
+ #define TX_LED_GPIO 8
+ #define RX_LED_GPIO 11
+@@ -55,6 +56,8 @@
+ 
+ static WIFI_CONFIG wifi_config;
+ 
++extern int ping_run(int argc, char *argv[]);
++
+ #define USE_FLASH_ETHERNET_MAC_ADDR 1
+ #if defined(USE_FLASH_ETHERNET_MAC_ADDR) && (USE_FLASH_ETHERNET_MAC_ADDR == 1)
+ typedef struct {
+@@ -203,6 +206,35 @@ static int str_to_argc_argv(const char* str, int* argc, char*** argv) {
+ 	return 0;
+ }
+ 
++static void start_sta_ap_ping(WIFI_CONFIG* config)
++{
++	char str[64];
++	int argc;
++	char** argv;
++
++	if (config->device_mode != WIFI_MODE_STATION) {
++		return;
++	}
++
++	memset(str, 0x0, sizeof(str));
++	snprintf(str, sizeof(str), "ping %s -c %d -i 1", config->gateway,
++		STA_AP_PING_DURATION_SEC);
++	nrc_usr_print("[%s] Ping AP %s for %d seconds...\n", __func__,
++		config->gateway, STA_AP_PING_DURATION_SEC);
++
++	if (str_to_argc_argv(str, &argc, &argv) == -1) {
++		nrc_usr_print("[%s] Failed to prepare ping command\n", __func__);
++		return;
++	}
++
++	if (!ping_run(argc, argv)) {
++		nrc_usr_print("[%s] Failed to start AP ping\n", __func__);
++	}
++
++	nrc_mem_free(argv[0]);
++	nrc_mem_free(argv);
++}
++
+ #define NVS_APP_VERSION "app_version"
+ static nrc_err_t set_app_version_to_nvs(char* data)
+ {
+@@ -421,6 +453,7 @@ void user_init(void)
+ 		nrc_usr_print("[%s] Connecting to \"%s\"...\n", __func__, wifi_config.ssid);
+ 		if (connect_to_ap(&wifi_config) == NRC_SUCCESS) {
+ 			nrc_usr_print("Connection to AP successful...\n");
++			start_sta_ap_ping(&wifi_config);
+ 		} else {
+ 			nrc_usr_print("Error connecting to AP...\n");
+ 		}
 diff --git a/package/sdk/apps/sample_w5500_eth/wifi_user_config.h b/package/sdk/apps/sample_w5500_eth/wifi_user_config.h
 index aebf89a..480ad53 100644
 --- a/package/sdk/apps/sample_w5500_eth/wifi_user_config.h
